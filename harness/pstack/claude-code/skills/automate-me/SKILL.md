@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 In Claude Code, run another pstack skill by reading its `SKILL.md` and following it, because the `Skill` tool refuses most pstack skills. A skill named `x` is at `../x/SKILL.md` from this file, and the principle skill `x` is at `../principle-x/SKILL.md`. When the user should type a skill, write `/pstack:<name>`.
 
-In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. This session's transcript is `${CLAUDE_SESSION_ID}.jsonl` in that folder, and `${CLAUDE_SESSION_ID}/subagents/` beside it holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
+In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. This session's id is `${CLAUDE_SESSION_ID}`; if that still reads as a placeholder, run `echo $CLAUDE_CODE_SESSION_ID` in Bash. The transcript is `<id>.jsonl` in that folder, and `<id>/subagents/` beside it holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
 
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Reflect
 
-In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. This session's transcript is `${CLAUDE_SESSION_ID}.jsonl` in that folder, and `${CLAUDE_SESSION_ID}/subagents/` beside it holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
+In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. This session's id is `${CLAUDE_SESSION_ID}`; if that still reads as a placeholder, run `echo $CLAUDE_CODE_SESSION_ID` in Bash. The transcript is `<id>.jsonl` in that folder, and `<id>/subagents/` beside it holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
 
 Mine this conversation for durable learnings and route each to an edit on an existing skill.
 
