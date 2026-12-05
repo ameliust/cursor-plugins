@@ -6,7 +6,11 @@ disable-model-invocation: true
 
 # Poteto help
 
-In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.
+Claude Code has no Cursor Automations, Bugbot, or Cursor cloud agents. When a step needs one, write one line, `Skipped in Claude Code: <step>. <reason>.`, and go on to the next step. Bugbot comments already on a GitHub pull request are ordinary review threads. Where a step uses a built-in PR tool, use `gh`.
+
+In Claude Code, a model value is `<model> <effort>`, such as `opus high`: pass them as the `Agent` call's `model` and `effort`. `model` takes only `opus`, `sonnet`, `haiku`, or `fable`. A value that starts with a seat name, such as `codex gpt-6.2-astra high` or `gemini gemini-4-neon xhigh`, runs through the [seat](../seat/SKILL.md) skill instead of `Agent`. `auto` and `inherit-parent` mean omit `model`. Claude Code loads `~/.claude/rules/pstack-models.md` into every session, so its role lines are already in context.
+
+In Claude Code, run another pstack skill by reading its `SKILL.md` and following it, because the `Skill` tool refuses most pstack skills. A skill named `x` is at `../x/SKILL.md` from this file, and the principle skill `x` is at `../principle-x/SKILL.md`. When the user should type a skill, write `/pstack:<name>`.
 
 Answer the user's question about pstack, hand them a prompt they can send, and link the file the answer came from. For a help question, don't start the work. The user asked how, and a pstack run spends real tokens, so let them send the prompt.
 
@@ -26,7 +30,7 @@ Infer the need from the message and the conversation. A named situation, such as
 
 Check the state that changes the answer, and mention it only when it does:
 
-- No `~/.cursor/rules/pstack-models.mdc` means `/setup-pstack` hasn't run for this user, so every role uses its default model.
+- No `~/.claude/rules/pstack-models.md` means `/setup-pstack` hasn't run for this user, so every role uses its default model.
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/maintain-formal-verification-skill` if the question touches that code.
 
@@ -59,7 +63,7 @@ Whether `/poteto-mode` stays on depends on how the user starts it:
 - Option+Enter on Mac or Alt+Enter on Windows, or Use as Mode from the skill entry, makes it a Custom Mode. It stays in context every turn until the user exits the mode, and it stays out of casual turns.
 - Cursor's docs list Custom Modes in the Agents Window and the CLI. Elsewhere, start each new task with `/poteto-mode`.
 
-Link [Cursor's skills docs](https://cursor.com/docs/skills) when this comes up. Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already uses `poteto-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, spawn it with `subagent_type: "poteto-agent"`.
+Link [Cursor's skills docs](https://cursor.com/docs/skills) when this comes up. Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already uses `pstack:poteto-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, spawn it with `subagent_type: "pstack:poteto-agent"`.
 
 ## Pick a skill
 

@@ -1,0 +1,1 @@
+Claude Code has no Cursor Automations, Bugbot, or Cursor cloud agents. When a step needs one, write one line, `Skipped in Claude Code: <step>. <reason>.`, and go on to the next step. Bugbot comments already on a GitHub pull request are ordinary review threads. Where a step uses a built-in PR tool, use `gh`.

@@ -6,7 +6,9 @@ disable-model-invocation: true
 
 # Show me your work
 
-In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.
+In Claude Code, run another pstack skill by reading its `SKILL.md` and following it, because the `Skill` tool refuses most pstack skills. A skill named `x` is at `../x/SKILL.md` from this file, and the principle skill `x` is at `../principle-x/SKILL.md`. When the user should type a skill, write `/pstack:<name>`.
+
+In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. The newest `.jsonl` directly in that folder is the current session, and `<session>/subagents/` holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
 
 Keep one canonical log.
 

@@ -1,0 +1,1 @@
+In Claude Code, `Agent` has no `readonly`, `environment`, or `cloud_base_branch` field. For a read-only worker, use `subagent_type: "Explore"` and tell it not to edit files. For a cloud worker, pass `isolation: "worktree"` and name the branch or commit it checks out.

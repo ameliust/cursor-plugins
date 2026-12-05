@@ -10,7 +10,7 @@ const SKILLS = join(PSTACK, "skills");
 // Outside pstack/ so Cursor, which copies the whole plugin folder, does not install this tree too.
 const OUT = join(ROOT, "harness", "pstack");
 const TREE = "claude-code";
-const ADAPTER = "docs/harness/claude-code.md";
+const NOTES = "docs/harness/claude-code";
 const GUIDE = "docs/guide";
 const MANIFESTS = ["plugin.json", ".claude-plugin/plugin.json"];
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
@@ -18,38 +18,55 @@ const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
 const README = `# pstack harness tree
 
-This folder is generated from \`pstack/skills\`, \`pstack/agents\`, \`pstack/${GUIDE}\`, \`pstack/${ADAPTER}\`, \`pstack/README.md\`, \`pstack/LICENSE\`, and \`pstack/plugin.json\`. Do not edit it by hand.
+This folder is generated from \`pstack/skills\`, \`pstack/agents\`, \`pstack/${GUIDE}\`, \`pstack/${NOTES}\`, \`pstack/README.md\`, \`pstack/LICENSE\`, and \`pstack/plugin.json\`. Do not edit it by hand.
 
-Cursor uses \`pstack/\` directly, and Claude Code installs \`${TREE}/\`. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
+Cursor uses \`pstack/\` directly, and Claude Code installs \`${TREE}/\`. In the tree, Cursor's names are replaced with Claude Code's, and the notes in \`pstack/${NOTES}\` are pasted into the skills that need them. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
 
 After editing those sources, run \`${COMMAND}\` from the repository root and commit the result.
 `;
 
+const RENAMES = [
+  [/`Task`/g, "`Agent`"],
+  [/\bTask subagent/g, "subagent"],
+  [/\bTask (tool|call|spawn)/g, "`Agent` $1"],
+  [/\bAskQuestion\b/g, "AskUserQuestion"],
+  [/subagent_type: generalPurpose\b/g, 'subagent_type: "general-purpose"'],
+  [/\bgeneralPurpose\b/g, "general-purpose"],
+  [/(["`])(poteto-agent|comment-sicko)\1/g, "$1pstack:$2$1"],
+  [/~\/\.cursor\/rules\/pstack-models\.mdc/g, "~/.claude/rules/pstack-models.md"],
+  [/\.cursor\/(skills|plugins)\b/g, ".claude/$1"],
+  [/\.cursor-plugin\//g, ".claude-plugin/"],
+  [/Opus 5\.5 always runs its `-fast` slug\.\s*/g, ""],
+  [/\bclaude-(opus|fable|sonnet|haiku)-\d+-\d+-(low|medium|high|xhigh|max)(?:-fast)?\b/g, "$1 $2"],
+  [/\bgemini-4-([a-z]+)-(low|medium|high|xhigh)\b/g, "gemini gemini-4-$1 $2"],
+];
+// Claude Code reads an agent's `model` line and accepts only its own model names there.
+const AGENT_MODEL = [/^model: .*$/m, "model: opus"];
+
+// Cursor names that can remain after RENAMES. Each names the note that explains it, or PLAIN when a model reads it right as written.
+// A name with no note fails the run, so a new Cursor name gets a rename or a note before it ships.
+const PLAIN = "plain";
 const TERMS = [
-  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call)/ },
-  { key: "`AskQuestion`", re: /AskQuestion/ },
-  { key: "todolist", re: /\btodo ?list\b/i },
+  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call|spawn)/ },
+  { key: "`AskQuestion`", re: /\bAskQuestion/ },
   { key: "generalPurpose", re: /generalPurpose/ },
-  { key: "poteto-agent", re: /poteto-agent/ },
-  { key: "comment-sicko", re: /comment-sicko/ },
-  { key: "`readonly: true`", re: /readonly: (true|false)|readonly\/Ask/ },
-  { key: "`environment: \"cloud\"`", re: /environment: "(cloud|local)"/ },
-  { key: "cloud_base_branch", re: /cloud_base_branch/ },
-  { key: "`run_in_background: true`", re: /run_in_background/ },
+  { key: "poteto-agent", re: /(["`])(poteto-agent|comment-sicko)\1/ },
+  { key: "todolist", re: /\btodo ?list\b/i, note: PLAIN },
+  { key: "`run_in_background: true`", re: /run_in_background/, note: PLAIN },
+  { key: "readonly, environment, cloud_base_branch", re: /readonly: (true|false)|readonly\/Ask|environment: "(cloud|local)"|cloud_base_branch/, note: "subagents" },
   { key: "`resume`", re: /`resume`/ },
   { key: "`file_attachments`", re: /file_attachments/ },
-  { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
-  { key: "grok-", re: /\bgrok-\d/ },
-  { key: "gpt-", re: /\bgpt-\d/ },
-  { key: "inherit-parent", re: /inherit-parent/ },
-  { key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
-  { key: ".cursor/skills/", re: /\.cursor\/skills/ },
-  { key: "~/.cursor/plugins/", re: /\.cursor\/plugins|\.cursor-plugin/ },
-  { key: ".cursor/rules/", re: /\.cursor\/rules|always-applied rule/ },
-  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/ },
-  { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool/ },
+  { key: "claude-", re: /\bclaude-[a-z]+-\d/, note: "setup-pstack" },
+  { key: "-fast", re: /-fast\b/, note: "setup-pstack" },
+  { key: "grok-", re: /\bgrok-\d/, note: "setup-pstack" },
+  { key: "Cursor rules", re: /pstack-models\.mdc|\.cursor\/rules|always-applied rule/, note: "setup-pstack" },
+  { key: "model values", re: /inherit-parent|pstack-models\.md|\bgpt-\d|\bgemini gemini-|\b(opus|fable|sonnet|haiku) (low|medium|high|xhigh|max)\b/, note: "models" },
+  { key: "Cursor paths", re: /\.cursor\/(skills|plugins)|\.cursor-plugin/ },
+  { key: "principle skills", re: /\*\*[a-z-]+\*\* principle/, note: "skills" },
+  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/, note: "transcripts" },
+  { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool|update_state|SendToUser/, note: "cursor-only" },
 ];
-const ROUTE_KEY = "Run another pstack skill";
+const ROUTE_NOTE = "skills";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function walk(dir) {
@@ -64,6 +81,16 @@ function file(path) {
   return { bytes: readFileSync(path), executable: (statSync(path).mode & 0o111) !== 0 };
 }
 
+function renamed(path) {
+  const text = readFileSync(path, "utf8");
+  const agent = relative(PSTACK, path).startsWith("agents/");
+  return RENAMES.reduce((out, [from, to]) => out.replace(from, to), agent ? text.replace(...AGENT_MODEL) : text);
+}
+
+function note(name) {
+  return readFileSync(join(PSTACK, NOTES, `${name}.md`), "utf8").trim();
+}
+
 const skills = readdirSync(SKILLS).filter((name) => existsSync(join(SKILLS, name, "SKILL.md")));
 
 function classify(skill) {
@@ -73,32 +100,32 @@ function classify(skill) {
   const linksToSkill = (line, name) => line.includes(`(../${name}/`);
   const namesBareSkill = (line) =>
     [...line.matchAll(route)].some(({ groups }) => !linksToSkill(line, groups.bold ?? groups.command));
-  const usesCursorNames = new Set();
+  const notes = new Set();
+  const unexplained = new Set();
   for (const path of walk(dir).filter((path) => path.endsWith(".md"))) {
-    const text = readFileSync(path, "utf8");
-    for (const term of TERMS) if (term.re.test(text)) usesCursorNames.add(term.key);
-    if (text.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
+    const text = renamed(path);
+    for (const term of TERMS) {
+      if (!term.re.test(text) || term.note === PLAIN) continue;
+      if (term.note && (term.note !== "setup-pstack" || skill === "setup-pstack")) notes.add(term.note);
+      else unexplained.add(term.key);
+    }
+    if (text.split("\n").some(namesBareSkill)) notes.add(ROUTE_NOTE);
   }
-  const text = readFileSync(join(dir, "SKILL.md"), "utf8");
-  const wrap = usesCursorNames.size > 0 && /^# /m.test(text);
-  return { usesCursorNames, wrap };
+  const wrap = notes.size > 0 && /^# /m.test(readFileSync(join(dir, "SKILL.md"), "utf8"));
+  return { notes, unexplained, wrap };
 }
 
 const classes = new Map(skills.map((skill) => [skill, classify(skill)]));
 const problems = [];
-const users = new Map();
-for (const [skill, { usesCursorNames, wrap }] of classes) {
-  if (usesCursorNames.size > 0 && !wrap) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
-  for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), skill]);
+for (const [skill, { notes, unexplained, wrap }] of classes) {
+  if (notes.size > 0 && !wrap) problems.push(`skills/${skill}/SKILL.md needs a Claude Code note but has no H1`);
+  for (const key of unexplained) problems.push(`skills/${skill} still uses the Cursor name ${key} in the Claude Code copy; add a rename or a note`);
+  for (const name of notes) if (!existsSync(join(PSTACK, NOTES, `${name}.md`))) problems.push(`no note ${NOTES}/${name}.md, needed by skills/${skill}`);
   // Cursor runs a skill by its folder name and Claude Code lists it by its frontmatter `name`, so the two must match. The Agent Skills spec limits both to SKILL_NAME.
   const frontmatter = readFileSync(join(SKILLS, skill, "SKILL.md"), "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
   const name = frontmatter.match(/^name:(.*)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, "$2");
   if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
   if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
-}
-const adapter = readFileSync(join(PSTACK, ADAPTER), "utf8");
-for (const [key, using] of users) {
-  if (!adapter.includes(key)) problems.push(`Claude Code adapter has no row for ${key}, used by ${using.join(", ")}`);
 }
 for (const problem of problems) console.log(`FAIL ${problem}`);
 if (problems.length > 0) process.exit(1);
@@ -116,22 +143,23 @@ function has(files, path) {
 }
 
 function render() {
-  // Skills read the adapter, the guide, and the README at runtime, so Claude Code never fetches them.
   const copies = [
     ...walk(SKILLS),
     ...walk(join(PSTACK, "agents")),
     ...walk(join(PSTACK, GUIDE)),
-    join(PSTACK, ADAPTER),
+    ...walk(join(PSTACK, NOTES)),
     join(PSTACK, "README.md"),
   ];
   const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
-  const line =
-    `In Claude Code, read [the Claude Code adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
-    "It maps the Cursor names in pstack skills to Claude Code.";
-  for (const [skill, { wrap }] of classes) {
+  for (const [path, entry] of files) {
+    if (/^(skills|agents|docs\/guide)\/.*\.md$/.test(path)) entry.bytes = Buffer.from(renamed(join(PSTACK, path)));
+  }
+  for (const [skill, { notes, wrap }] of classes) {
+    if (!wrap) continue;
     const path = `skills/${skill}/SKILL.md`;
     const text = files.get(path).bytes.toString("utf8");
-    if (wrap) files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
+    const block = [...notes].sort().map(note).join("\n\n");
+    files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, (heading) => `${heading.trimEnd()}\n\n${block}\n\n`));
   }
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));
   for (const manifest of MANIFESTS) files.set(manifest, file(join(PSTACK, "plugin.json")));
@@ -184,5 +212,5 @@ if (process.argv.includes("--check")) {
     chmodSync(join(OUT, path), executable ? 0o755 : 0o644);
   }
   const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
-  console.log(`${skills.length} skills, ${wrapped} SKILL.md files with the adapter line`);
+  console.log(`${skills.length} skills, ${wrapped} SKILL.md files with Claude Code notes`);
 }

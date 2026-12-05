@@ -8,7 +8,7 @@ disable-model-invocation: true
 ---
 # How to make a bot UI
 
-In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.
+Claude Code has no Cursor Automations, Bugbot, or Cursor cloud agents. When a step needs one, write one line, `Skipped in Claude Code: <step>. <reason>.`, and go on to the next step. Bugbot comments already on a GitHub pull request are ordinary review threads. Where a step uses a built-in PR tool, use `gh`.
 
 Build a page the user clicks. A server on this computer POSTs JSON to a webhook routine. The bot wakes with that JSON. Keep the sender key on the server. Do not put the sender key in the browser, in chat, or in this skill.
 
