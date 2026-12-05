@@ -10,11 +10,11 @@ color: yellow
 
 Claude Code has no Cursor Automations, Bugbot, or Cursor cloud agents. When a step needs one, write one line, `Skipped in Claude Code: <step>. <reason>.`, and go on to the next step. Bugbot comments already on a GitHub pull request are ordinary review threads. Where a step uses a built-in PR tool, use `gh`.
 
-In Claude Code, a model value is `<model> <effort>`, such as `opus high`: pass them as the `Agent` call's `model` and `effort`. `model` takes only `opus`, `sonnet`, `haiku`, or `fable`. A value that starts with a seat name, such as `codex gpt-6.2-astra high` or `gemini gemini-4-neon xhigh`, runs through the [seat](../seat/SKILL.md) skill instead of `Agent`. `auto` and `inherit-parent` mean omit `model`. Claude Code loads `~/.claude/rules/pstack-models.md` into every session, so its role lines are already in context.
+In Claude Code, a model value is `<model> <effort>`, such as `opus high`: pass them as the `Agent` call's `model` and `effort`. `model` takes only `opus`, `sonnet`, `haiku`, or `fable`. A value that starts with a seat name, such as `codex gpt-6.2-astra high` or `gemini gemini-4-neon xhigh`, runs through the [seat](../seat/SKILL.md) skill instead of `Agent`. A value's family is its first word (`opus`, `fable`, or a seat such as `gemini`), its effort is its last word, and every model `Agent` takes counts as Claude when a check compares vendors. `auto` and `inherit-parent` mean omit `model`. Claude Code loads `~/.claude/rules/pstack-models.md` into every session, so its role lines are already in context.
 
 In Claude Code, run another pstack skill by reading its `SKILL.md` and following it, because the `Skill` tool refuses most pstack skills. A skill named `x` is at `../x/SKILL.md` from this file, and the principle skill `x` is at `../principle-x/SKILL.md`. When the user should type a skill, write `/pstack:<name>`.
 
-In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. The newest `.jsonl` directly in that folder is the current session, and `<session>/subagents/` holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
+In Claude Code, transcripts live at `~/.claude/projects/<slug>/<session>.jsonl`, where `<slug>` is the workspace path with each `/` and `.` changed to `-`. This session's transcript is `${CLAUDE_SESSION_ID}.jsonl` in that folder, and `${CLAUDE_SESSION_ID}/subagents/` beside it holds its subagents' transcripts. The system prompt does not name this path. Read only this workspace's folder.
 
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `pstack:poteto-agent` prompt.
 

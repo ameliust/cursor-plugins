@@ -37,6 +37,9 @@ const RENAMES = [
   [/\.cursor\/(skills|plugins)\b/g, ".claude/$1"],
   [/\.cursor-plugin\//g, ".claude-plugin/"],
   [/Opus 5\.5 always runs its `-fast` slug\.\s*/g, ""],
+];
+// setup-pstack keeps Cursor's slugs, because its migrations match them literally; its note says how to write them.
+const MODEL_RENAMES = [
   [/\bclaude-(opus|fable|sonnet|haiku)-\d+-\d+-(low|medium|high|xhigh|max)(?:-fast)?\b/g, "$1 $2"],
   [/\bgemini-4-([a-z]+)-(low|medium|high|xhigh)\b/g, "gemini gemini-4-$1 $2"],
 ];
@@ -63,7 +66,7 @@ const TERMS = [
   { key: "model values", re: /inherit-parent|pstack-models\.md|\bgpt-\d|\bgemini gemini-|\b(opus|fable|sonnet|haiku) (low|medium|high|xhigh|max)\b/, note: "models" },
   { key: "Cursor paths", re: /\.cursor\/(skills|plugins)|\.cursor-plugin/ },
   { key: "principle skills", re: /\*\*[a-z-]+\*\* principle/, note: "skills" },
-  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/, note: "transcripts" },
+  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects|\b(active|whole|current|this run's) transcript/i, note: "transcripts" },
   { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool|update_state|SendToUser/, note: "cursor-only" },
 ];
 const ROUTE_NOTE = "skills";
@@ -83,8 +86,9 @@ function file(path) {
 
 function renamed(path) {
   const text = readFileSync(path, "utf8");
-  const agent = relative(PSTACK, path).startsWith("agents/");
-  return RENAMES.reduce((out, [from, to]) => out.replace(from, to), agent ? text.replace(...AGENT_MODEL) : text);
+  const where = relative(PSTACK, path);
+  const renames = where.startsWith("skills/setup-pstack/") ? RENAMES : [...RENAMES, ...MODEL_RENAMES];
+  return renames.reduce((out, [from, to]) => out.replace(from, to), where.startsWith("agents/") ? text.replace(...AGENT_MODEL) : text);
 }
 
 function note(name) {
@@ -147,7 +151,7 @@ function render() {
     ...walk(SKILLS),
     ...walk(join(PSTACK, "agents")),
     ...walk(join(PSTACK, GUIDE)),
-    ...walk(join(PSTACK, NOTES)),
+    join(PSTACK, NOTES, "README.md"),
     join(PSTACK, "README.md"),
   ];
   const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
@@ -187,6 +191,8 @@ for (const [path, entry] of files) {
   for (const [, href] of entry.bytes.toString("utf8").matchAll(LINK)) {
     const target = resolve(path, href);
     if (target && !has(files, target)) dangling.push(`harness/pstack/${TREE}/${path} links to ${href}, which is not in the tree`);
+    const local = href.replace(/[#?].*/, "");
+    if (local && !/^[a-z][a-z0-9+.-]*:/i.test(local) && !target) dangling.push(`pstack/${path} links to ${href}, which does not exist`);
   }
 }
 for (const link of dangling) console.log(`FAIL ${link}`);
