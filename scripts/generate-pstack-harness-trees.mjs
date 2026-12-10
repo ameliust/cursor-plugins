@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,12 +14,15 @@ const TREE = "claude-code";
 const NOTES = "docs/harness/claude-code";
 const GUIDE = "docs/guide";
 const MANIFESTS = ["plugin.json", ".claude-plugin/plugin.json"];
+const FORK = "sanctuary";
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
 const README = `# pstack harness tree
 
 This folder is generated from \`pstack/skills\`, \`pstack/agents\`, \`pstack/${GUIDE}\`, \`pstack/${NOTES}\`, \`pstack/README.md\`, \`pstack/LICENSE\`, and \`pstack/plugin.json\`. Do not edit it by hand.
+
+Each manifest in \`${TREE}/\` carries pstack's version followed by \`-${FORK}-\` and a 12-digit hash of the tree's file contents. A change to a file's content changes the hash, barring a collision too unlikely to plan for, so \`claude plugin update\` picks it up. A change to a file's executable bit alone keeps the version.
 
 Cursor uses \`pstack/\` directly, and Claude Code installs \`${TREE}/\`. In the tree, Cursor's names are replaced with Claude Code's, and the notes in \`pstack/${NOTES}\` are pasted into the skills that need them. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
 
@@ -166,7 +170,14 @@ function render() {
     files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, (heading) => `${heading.trimEnd()}\n\n${block}\n\n`));
   }
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));
-  for (const manifest of MANIFESTS) files.set(manifest, file(join(PSTACK, "plugin.json")));
+  const source = file(join(PSTACK, "plugin.json"));
+  const fields = JSON.parse(source.bytes.toString("utf8"));
+  if (typeof fields.version !== "string" || !fields.version.trim()) {
+    console.log("FAIL pstack/plugin.json has no version to stamp");
+    process.exit(1);
+  }
+  const manifest = { ...source, bytes: manifestBytes(fields) };
+  for (const path of MANIFESTS) files.set(path, { ...manifest });
   for (const [path, entry] of files) {
     if (!path.endsWith(".md")) continue;
     const text = entry.bytes.toString("utf8").replace(LINK, (link, href) => {
@@ -177,7 +188,22 @@ function render() {
     });
     entry.bytes = Buffer.from(text);
   }
+  const stamped = { ...manifest, bytes: manifestBytes({ ...fields, version: `${fields.version}-${FORK}-${treeHash(files)}` }) };
+  for (const path of MANIFESTS) files.set(path, { ...stamped });
   return files;
+}
+
+function treeHash(files) {
+  const hash = createHash("sha256");
+  for (const path of [...files.keys()].sort()) {
+    const { bytes } = files.get(path);
+    hash.update(`${path}\0${bytes.length}\0`).update(bytes);
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+
+function manifestBytes(fields) {
+  return Buffer.from(`${JSON.stringify(fields, null, 2)}\n`);
 }
 
 // Claude Code installs only the tree, so a relative link that works from pstack/ has to work inside the tree too.
