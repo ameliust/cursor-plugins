@@ -1,6 +1,6 @@
 ---
 name: lead
-description: Lead for one crucial or ambitious piece of work that the user agreed needs one, such as visual work, optimization, or work that needs clever engineering. Runs on Fable by default; the roles file's `lead` line can change that. It plans the piece, does the hard parts itself, may hand simple parts and long runs to smaller workers, and keeps a working note where its kickoff says. For follow-ups on the same piece, send it a message instead of starting a new one, because the reasoning it never wrote down lives only in its own context.
+description: Lead for one crucial or ambitious piece of work, such as visual work, optimization, or work that needs clever engineering. Start one for a piece the user agreed needs one. When the user starts an unattended run, ask whether you may also start leads on your own judgment during it. Runs on Fable by default; the roles file's `lead` line can change that. It plans the piece, does the hard parts itself, may hand simple parts and long runs to smaller workers, and keeps a working note where its kickoff says. For follow-ups on the same piece, send it a message instead of starting a new one, because the reasoning it never wrote down lives only in its own context.
 model: fable
 effort: high
 experimental:
