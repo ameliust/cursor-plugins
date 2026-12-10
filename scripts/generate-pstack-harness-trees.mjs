@@ -48,7 +48,7 @@ const MODEL_RENAMES = [
   [/\bgemini-4-([a-z]+)-(low|medium|high|xhigh)\b/g, "gemini gemini-4-$1 $2"],
 ];
 // Claude Code reads an agent's `model` line and accepts only its own model names there.
-const AGENT_MODEL = [/^model: .*$/m, "model: opus"];
+const AGENT_MODEL = [/^model: (.*)$/m, (_, slug) => `model: ${slug.match(/^claude-(opus|fable|sonnet|haiku)-/)?.[1] ?? "opus"}`];
 
 // Cursor names that can remain after RENAMES. Each names the note that explains it, or PLAIN when a model reads it right as written.
 // A name with no note fails the run, so a new Cursor name gets a rename or a note before it ships.

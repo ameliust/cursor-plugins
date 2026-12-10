@@ -211,7 +211,7 @@ help:              /poteto-help which skill should i use to review this branch?
 
 </details>
 
-## the `poteto-agent` and Comment Sicko subagents
+## the `poteto-agent`, Fable lead and Comment Sicko subagents
 
 [`/poteto-mode`](./skills/poteto-mode/SKILL.md) runs in the chat that receives it. that chat owns the playbook, the todo list, and every subagent spawn.
 
@@ -220,6 +220,8 @@ pstack also ships [`subagent_type: "poteto-agent"`](./agents/poteto-agent.md) as
 [`/poteto-mode`](./skills/poteto-mode/SKILL.md) and [`subagent_type: "poteto-agent"`](./agents/poteto-agent.md) route through the same wrapper.
 
 pstack also ships [Comment Sicko](./agents/comment-sicko.md), a read-only comment reviewer available as `subagent_type: "comment-sicko"`. usually invoke it through [`/no-comments`](./skills/no-comments/SKILL.md), not directly.
+
+this fork adds [Fable lead](./agents/fable-lead.md), available as `subagent_type: "fable-lead"`. it runs on Fable and owns one crucial or ambitious piece of work: it plans the piece, does the hard parts, may hand simple parts to smaller workers, and checks them. its prompt cache lasts an hour, so the coordinator can continue it with follow-ups on the same piece instead of starting a fresh one.
 
 ## principles
 
